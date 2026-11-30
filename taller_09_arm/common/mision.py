@@ -104,6 +104,10 @@ class Mision:
         self.sobre_horizonte = ""
         self.ult_avance = None
         self.retro = 0
+        self.ignorar = []           # manchas rojas FIJAS (no se mueven al girar): suelen ser parte del propio robot
+        self.ult_det = None
+        self.ult_giro = False
+        self.quieto = 0
         self.resto_m = None
         self.ultima = {}
         return None
@@ -133,6 +137,7 @@ class Mision:
 
         if det is None:
             self.ultima = {"visto": False}
+            self.ult_det = None
             if self.resto_m is not None and self.resto_m <= self.p["ciego_m"]:
                 return self._bajar_brazo()      # lo perdió de vista justo al llegar
             if self.ult_avance and self.retro < 3:
@@ -142,10 +147,26 @@ class Mision:
                 return [self._avance(-m)]
             self.barridos += 1
             if self.barridos > self.p["barrido_max"]:
-                return self._fallo("no encuentro el punto rojo")
+                return self._fallo("no encuentro el punto rojo" + (
+                    " (ignoré %d mancha(s) roja(s) fija(s): ¿algo rojo del propio robot?)" % len(self.ignorar)
+                    if self.ignorar else ""))
             return [self._giro(-self.p["barrido_deg"])]     # + grados = derecha -> se gira a la izquierda
 
         p = self.p
+        cx, cy = det["cx"], det["cy"]
+        if any(abs(cx - x) <= 6 and abs(cy - y) <= 6 for x, y in self.ignorar):
+            return self._sin_punto(det)
+        if self.ult_giro and self.ult_det is not None and abs(cx - self.ult_det[0]) <= 2 \
+                and abs(cy - self.ult_det[1]) <= 2:
+            self.quieto += 1            # giró y la mancha no se movió de sitio
+            if self.quieto >= 2:
+                self.ignorar.append((cx, cy))
+                self.quieto = 0
+                self.ult_det, self.ult_giro = None, False
+                return self._sin_punto(det)
+        else:
+            self.quieto = 0
+        self.ult_det, self.ult_giro = (cx, cy), False
         ang = angulo_horizontal(det["err_x"], p["fov_h_deg"])
         dist = distancia_al_piso(det["cy"], alto, p["cam_altura_m"], p["cam_inclinacion_deg"], p["fov_v_deg"])
         if dist is None:
@@ -174,6 +195,7 @@ class Mision:
 
         if abs(det["err_x"]) > p["tol_err_x"]:
             self.resto_m = None
+            self.ult_giro = True
             return [self._giro(ang)]
         falta = dist - p["punta_dist_m"]       # > 0: falta avanzar; < 0: la punta del lápiz ya se pasó
         if abs(falta) <= p["tol_dist_m"] or (falta < 0 and not p.get("reversa", True)):
@@ -184,6 +206,16 @@ class Mision:
         self.resto_m = abs(falta) - paso
         self.ult_avance = paso if falta > 0 else None
         return [self._avance(paso if falta > 0 else -paso)]
+
+    def _sin_punto(self, det):
+        """Una mancha roja fija (no es el punto): se ignora y se sigue barriendo."""
+        self.ultima = {"visto": False, "ignorado": "mancha fija (¿parte del robot?)",
+                       "cx": round(det["cx"], 1), "cy": round(det["cy"], 1)}
+        self.barridos += 1
+        if self.barridos > self.p["barrido_max"]:
+            return self._fallo("solo veo %d mancha(s) roja(s) que no se mueven al girar: ¿algo rojo del propio "
+                               "robot (LED, cable, placa)? Tápelo con cinta negra o muévalo" % len(self.ignorar))
+        return [self._giro(-self.p["barrido_deg"])]
 
     # ---------------------------------------------------------------- pasos
 

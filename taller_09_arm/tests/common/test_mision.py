@@ -277,3 +277,25 @@ def test_si_lo_pierde_justo_despues_de_avanzar_retrocede():
     assert vuelta[0]["v_dm/s"] < 0 and m.barridos == 0           # retrocede, no barre
     assert abs(vuelta[0]["duration_s"] - avance["duration_s"] * 0.5) < 1e-6
     assert m.decidir(None, W, H)[0]["v_dm/s"] == 0               # si sigue sin verlo, ahí sí barre
+
+
+def test_mancha_fija_que_no_se_mueve_al_girar_se_ignora():
+    m = Mision(dict(GEOM, ciego_m=0.0))
+    m.start()
+    fija = {"cx": 2.0, "cy": 80.0, "area": 9, "err_x": -0.97, "err_y": 0.3}
+    assert m.decidir(fija, W, H)[0]["w_deg/s"] > 0        # 1ª vez: gira a la izquierda a centrarla
+    assert m.decidir(fija, W, H)[0]["w_deg/s"] > 0        # no se movió (1)
+    est = m.decidir(fija, W, H)                           # no se movió (2): se descarta
+    assert m.ignorar and m.ultima["ignorado"].startswith("mancha fija")
+    assert est[0]["w_deg/s"] > 0 and m.iter == 2          # sigue barriendo; no gasta más intentos
+    m.decidir(dict(fija, cx=4.0), W, H)                   # cerca de la mancha: también se ignora
+    assert m.iter == 2
+
+
+def test_la_mancha_que_si_se_mueve_no_se_ignora():
+    m = Mision(dict(GEOM, ciego_m=0.0))
+    m.start()
+    m.decidir({"cx": 20.0, "cy": 80.0, "area": 9, "err_x": -0.75, "err_y": 0.3}, W, H)
+    m.decidir({"cx": 55.0, "cy": 80.0, "area": 9, "err_x": -0.3, "err_y": 0.3}, W, H)
+    m.decidir({"cx": 78.0, "cy": 80.0, "area": 9, "err_x": -0.02, "err_y": 0.3}, W, H)
+    assert not m.ignorar
