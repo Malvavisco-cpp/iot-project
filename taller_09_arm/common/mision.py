@@ -71,6 +71,12 @@ def distancia_al_piso(cy, alto, altura_m, inclinacion_deg, fov_v_deg):
     return altura_m / math.tan(bajada)
 
 
+def fila_horizonte(alto, inclinacion_deg, fov_v_deg):
+    """Fila de la imagen donde está el horizonte: por encima no puede haber piso."""
+    f = (alto / 2) / math.tan(math.radians(fov_v_deg) / 2)
+    return alto / 2 - f * math.tan(math.radians(inclinacion_deg))
+
+
 def angulo_horizontal(err_x, fov_h_deg):
     """Ángulo (grados) al que está el punto: + = a la derecha del eje de la cámara."""
     return math.degrees(math.atan(err_x * math.tan(math.radians(fov_h_deg) / 2)))

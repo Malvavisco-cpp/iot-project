@@ -34,3 +34,16 @@ def test_excluir_salta_la_mancha_fija_y_encuentra_el_punto():
 
 def test_sin_rojo_devuelve_none():
     assert detectar_rojo(imagen([]), W, H) is None
+
+
+def test_y_min_no_mira_por_encima_del_horizonte():
+    buf = imagen([(70, 10, 10), (100, 90, 3)])                  # grande arriba (pared) + punto chico abajo
+    assert detectar_rojo(buf, W, H)["cy"] < 20                  # sin y_min gana la grande de arriba
+    d = detectar_rojo(buf, W, H, y_min=43)
+    assert abs(d["cx"] - 101) < 1 and abs(d["cy"] - 91) < 1
+
+
+def test_fila_del_horizonte():
+    from common.mision import fila_horizonte
+    assert abs(fila_horizonte(120, 6.0, 36.0) - 40.6) < 0.1
+    assert abs(fila_horizonte(120, 0.0, 36.0) - 60.0) < 1e-9

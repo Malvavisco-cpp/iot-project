@@ -5,7 +5,7 @@ La imagen es la de la cámara: 2 bytes por píxel, byte alto primero (RGB565).
 """
 
 
-def detectar_rojo(buf, ancho, alto, r_min=110, dif_min=60, area_min=2, radio=12, paso=1, excluir=None):
+def detectar_rojo(buf, ancho, alto, r_min=110, dif_min=60, area_min=2, radio=12, paso=1, excluir=None, y_min=0):
     """Busca el grupo de píxeles rojos más denso.
 
     Es rojo el píxel con R >= r_min, R - max(G, B) >= dif_min y G y B a lo sumo la mitad de R
@@ -19,11 +19,14 @@ def detectar_rojo(buf, ancho, alto, r_min=110, dif_min=60, area_min=2, radio=12,
     `excluir` = lista de (x, y): zonas (7 píxeles de radio) que se saltan, p. ej. una mancha roja fija del
     propio robot.
 
+    `y_min` = primera fila que se mira (las de arriba se saltan): la misión pasa la fila del horizonte,
+    porque por encima no hay piso y ahí solo hay paredes y objetos del fondo.
+
     Si hay VARIAS manchas rojas, se queda con la más densa (la de más píxeles juntos); no las promedia.
     """
     rojos = []
     excluir = excluir or ()
-    for y in range(0, alto, paso):
+    for y in range(max(0, int(y_min)), alto, paso):
         base = y * ancho * 2
         for x in range(0, ancho, paso):
             i = base + x * 2
