@@ -166,11 +166,19 @@ class Mision:
         if self.ult_giro and self.ult_det is not None and abs(cx - self.ult_det[0]) <= 2 \
                 and abs(cy - self.ult_det[1]) <= 2:
             self.quieto += 1            # giró y la mancha no se movió de sitio
-            if self.quieto >= 2:
-                self.ignorar.append((cx, cy))
-                self.quieto = 0
-                self.ult_det, self.ult_giro = None, False
-                return self._sin_punto(det)
+            if p.get("ignorar_fijas", False):
+                if self.quieto >= 2:        # opcional: se toma por una mancha del propio robot y se descarta
+                    self.ignorar.append((cx, cy))
+                    self.quieto = 0
+                    self.ult_det, self.ult_giro = None, False
+                    return self._sin_punto(det)
+            elif self.quieto >= 3:
+                # El punto es estático: si tras girar no se movió, el que no se movió es el carro.
+                self.ultima = {"visto": True, "cx": round(cx, 1), "cy": round(cy, 1),
+                               "err_x": round(det["err_x"], 3)}
+                return self._fallo(
+                    "el carro no gira: tras %d giros el punto sigue en x=%d, y=%d. Revise la batería (caída de "
+                    "voltaje), los motores, o suba w_giro_deg_s / giro_gain" % (self.quieto, cx, cy))
         else:
             self.quieto = 0
         self.ult_det, self.ult_giro = (cx, cy), False

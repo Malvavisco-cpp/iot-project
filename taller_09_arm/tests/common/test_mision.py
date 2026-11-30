@@ -280,7 +280,7 @@ def test_si_lo_pierde_justo_despues_de_avanzar_retrocede():
 
 
 def test_mancha_fija_que_no_se_mueve_al_girar_se_ignora():
-    m = Mision(dict(GEOM, ciego_m=0.0))
+    m = Mision(dict(GEOM, ciego_m=0.0, ignorar_fijas=True))
     m.start()
     fija = {"cx": 2.0, "cy": 80.0, "area": 9, "err_x": -0.97, "err_y": 0.3}
     assert m.decidir(fija, W, H)[0]["w_deg/s"] > 0        # 1ª vez: gira a la izquierda a centrarla
@@ -299,3 +299,15 @@ def test_la_mancha_que_si_se_mueve_no_se_ignora():
     m.decidir({"cx": 55.0, "cy": 80.0, "area": 9, "err_x": -0.3, "err_y": 0.3}, W, H)
     m.decidir({"cx": 78.0, "cy": 80.0, "area": 9, "err_x": -0.02, "err_y": 0.3}, W, H)
     assert not m.ignorar
+
+
+def test_si_el_punto_no_se_mueve_tras_girar_dice_que_el_carro_no_gira():
+    m = Mision(dict(GEOM, ciego_m=0.0))                   # por defecto: el punto es estático, el que falla es el carro
+    m.start()
+    fija = {"cx": 2.0, "cy": 80.0, "area": 9, "err_x": -0.97, "err_y": 0.3}
+    for _ in range(3):
+        assert m.decidir(fija, W, H) is not None          # giros 1 y 2 (el 3.º detecta que no se movió)
+        if m.fase == FALLO:
+            break
+    assert m.decidir(fija, W, H) is None or m.fase == FALLO
+    assert m.fase == FALLO and "el carro no gira" in m.motivo and not m.ignorar
