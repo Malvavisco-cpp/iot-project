@@ -86,6 +86,13 @@ class Mision:
         self.barridos = 0
         self.resto_m = None      # lo que quedaba por avanzar tras el último avance
         self.ultima = {}         # lo último que se vio (para el estado que se publica)
+        self.ignorar = []
+        self.ult_det = None
+        self.ult_giro = False
+        self.quieto = 0
+        self.ult_avance = None
+        self.retro = 0
+        self.sobre_horizonte = ""
 
     # ---------------------------------------------------------------- control
 

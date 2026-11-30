@@ -97,7 +97,8 @@ class MisionTask(Task):
         try:
             p = self.params
             t0 = time.ticks_ms()
-            det = detectar_rojo(frame, ancho, alto, p["rojo_r_min"], p["rojo_dif_min"], p["area_min"])
+            det = detectar_rojo(frame, ancho, alto, p["rojo_r_min"], p["rojo_dif_min"], p["area_min"],
+                               excluir=self.mision.ignorar)
             ms = time.ticks_diff(time.ticks_ms(), t0)
             estados = self.mision.decidir(det, ancho, alto)
             print("Misión: %s | detección %d ms | %s" % (self.mision.fase, ms, self.mision.ultima))
