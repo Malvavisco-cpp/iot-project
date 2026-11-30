@@ -98,8 +98,12 @@ class MisionTask(Task):
             p = self.params
             t0 = time.ticks_ms()
             y_min = int(mision_lib.fila_horizonte(alto, p["cam_inclinacion_deg"], p["fov_v_deg"])) + 2
-            det = detectar_rojo(frame, ancho, alto, p["rojo_r_min"], p["rojo_dif_min"], p["area_min"],
-                               excluir=self.mision.ignorar, y_min=y_min)     # sin mirar sobre el horizonte
+            try:
+                det = detectar_rojo(frame, ancho, alto, p["rojo_r_min"], p["rojo_dif_min"], p["area_min"],
+                                    excluir=self.mision.ignorar, y_min=y_min)     # sin mirar sobre el horizonte
+            except TypeError:
+                raise ValueError("common/vision_rojo.py de la Pico es una versión vieja: súbalo de nuevo "
+                                 "(le faltan los parámetros excluir/y_min)")
             ms = time.ticks_diff(time.ticks_ms(), t0)
             estados = self.mision.decidir(det, ancho, alto)
             print("Misión: %s | detección %d ms | %s" % (self.mision.fase, ms, self.mision.ultima))
